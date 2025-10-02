@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.decorators import api_view
 from .models import Etudiant, Professeur, Programme
 from .serializers import EtudiantSerializer, ProgrammeSerializer, ProfesseurSerializer
+from django.shortcuts import render
 
 
 # ==============================
@@ -133,3 +134,10 @@ def professeur_detail(request, pk):
     elif request.method == 'DELETE':
         professeur.delete()
         return Response({"message": "Professeur supprimé avec succès"}, status=status.HTTP_204_NO_CONTENT)
+    
+
+    from django.shortcuts import render
+
+def index(request):
+    return render(request, "ecole/index.html")
+

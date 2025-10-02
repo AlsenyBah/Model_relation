@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestion des données</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <h1>Gestion des données avec AJAX</h1>
+
+    <!-- Programmes -->
+    <h2>Programmes</h2>
+    <input type="text" id="programmeNom" placeholder="Nom du programme">
+    <button id="ajouterProgramme">Ajouter</button>
+    <ul id="listeProgrammes"></ul>
+
+    <!-- Étudiants -->
+    <h2>Étudiants</h2>
+    <input type="text" id="etudiantNom" placeholder="Nom de l'étudiant">
+    <select id="etudiantProgramme"></select>
+    <button id="ajouterEtudiant">Ajouter</button>
+    <ul id="listeEtudiants"></ul>
+
+    <!-- Professeurs -->
+    <h2>Professeurs</h2>
+    <input type="text" id="professeurNom" placeholder="Nom du professeur">
+    <select id="professeurProgrammes" multiple></select>
+    <button id="ajouterProfesseur">Ajouter</button>
+    <ul id="listeProfesseurs"></ul>
+
+    <script>
+        const API_PROGRAMMES = "/api/programmes/";
+        const API_ETUDIANTS = "/api/etudiants/";
+        const API_PROFESSEURS = "/api/professeurs/";
+
+        // Charger les Programmes
+        function chargerProgrammes() {
+            $.get(API_PROGRAMMES, function(data) {
+                $("#listeProgrammes").empty();
+                $("#etudiantProgramme").empty();
+                $("#professeurProgrammes").empty();
+
+                data.forEach(prog => {
+                    $("#listeProgrammes").append(
+                        `<li>${prog.titre} 
+                            <button onclick="supprimerProgramme(${prog.id})">Supprimer</button>
+                        </li>`
+                    );
+                    $("#etudiantProgramme").append(`<option value="${prog.id}">${prog.titre}</option>`);
+                    $("#professeurProgrammes").append(`<option value="${prog.id}">${prog.titre}</option>`);
+                });
+            });
+        }
+
+        // Charger les Étudiants
+        function chargerEtudiants() {
+            $.get(API_ETUDIANTS, function(data) {
+                $("#listeEtudiants").empty();
+                data.forEach(etud => {
+                    $("#listeEtudiants").append(
+                        `<li>${etud.nom} - ${etud.programme_nom}
+                            <button onclick="supprimerEtudiant(${etud.id})">Supprimer</button>
+                        </li>`
+                    );
+                });
+            });
+        }
+
+        // Charger les Professeurs
+        function chargerProfesseurs() {
+            $.get(API_PROFESSEURS, function(data) {
+                $("#listeProfesseurs").empty();
+                data.forEach(prof => {
+                    let progs = prof.programmes.map(p => p.titre).join(", ");
+                    $("#listeProfesseurs").append(
+                        `<li>${prof.nom} - Enseigne: ${progs}
+                            <button onclick="supprimerProfesseur(${prof.id})">Supprimer</button>
+                        </li>`
+                    );
+                });
+            });
+        }
+
+        // Ajouter Programme
+        $("#ajouterProgramme").click(function() {
+            let nom = $("#programmeNom").val();
+            $.post(API_PROGRAMMES, { titre: nom }, function() {
+                $("#programmeNom").val("");
+                chargerProgrammes();
+            });
+        });
+
+        // Ajouter Étudiant
+        $("#ajouterEtudiant").click(function() {
+            let nom = $("#etudiantNom").val();
+            let prog = $("#etudiantProgramme").val();
+            $.post(API_ETUDIANTS, { nom: nom, programme: prog }, function() {
+                $("#etudiantNom").val("");
+                chargerEtudiants();
+            });
+        });
+
+        // Ajouter Professeur
+        $("#ajouterProfesseur").click(function() {
+            let nom = $("#professeurNom").val();
+            let programmes = $("#professeurProgrammes").val();
+            $.post(API_PROFESSEURS, { nom: nom, programmes: programmes }, function() {
+                $("#professeurNom").val("");
+                chargerProfesseurs();
+            });
+        });
+
+        // Suppressions
+        function supprimerProgramme(id) {
+            $.ajax({ url: API_PROGRAMMES + id + "/", type: "DELETE", success: chargerProgrammes });
+        }
+
+        function supprimerEtudiant(id) {
+            $.ajax({ url: API_ETUDIANTS + id + "/", type: "DELETE", success: chargerEtudiants });
+        }
+
+        function supprimerProfesseur(id) {
+            $.ajax({ url: API_PROFESSEURS + id + "/", type: "DELETE", success: chargerProfesseurs });
+        }
+
+        // Charger tout au démarrage
+        $(document).ready(function() {
+            chargerProgrammes();
+            chargerEtudiants();
+            chargerProfesseurs();
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--  <!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestion des données</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body class="bg-light">
+
+<div class="container py-5">
+  <h1 class="text-center mb-5">Gestion des données (AJAX + Django)</h1>
+
+  Onglets
+  <ul class="nav nav-tabs" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#programmes">Programmes</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#etudiants">Étudiants</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#professeurs">Professeurs</button></li>
+  </ul>
+
+  <div class="tab-content mt-4">
+    Programmes
+    <div class="tab-pane fade show active" id="programmes">
+      <button class="btn btn-success mb-3" data-bs-toggle="modal" data-bs-target="#programmeModal">+ Ajouter un programme</button>
+      <table class="table table-bordered">
+        <thead><tr><th>ID</th><th>Titre</th><th>Actions</th></tr></thead>
+        <tbody id="tableProgrammes"></tbody>
+      </table>
+    </div>
+
+    Étudiants
+    <div class="tab-pane fade" id="etudiants">
+      <button class="btn btn-success mb-3" data-bs-toggle="modal" data-bs-target="#etudiantModal">+ Ajouter un étudiant</button>
+      <table class="table table-bordered">
+        <thead><tr><th>ID</th><th>Nom</th><th>Programme</th><th>Actions</th></tr></thead>
+        <tbody id="tableEtudiants"></tbody>
+      </table>
+    </div>
+
+    Professeurs
+    <!-- <div class="tab-pane fade" id="professeurs">
+      <button class="btn btn-success mb-3" data-bs-toggle="modal" data-bs-target="#professeurModal">+ Ajouter un professeur</button>
+      <table class="table table-bordered">
+        <thead><tr><th>ID</th><th>Nom</th><th>Programmes</th><th>Actions</th></tr></thead>
+        <tbody id="tableProfesseurs"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+Modal Programme 
+<div class="modal fade" id="programmeModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Programme</h5></div>
+    <div class="modal-body">
+      <input type="hidden" id="programmeId">
+      <input type="text" id="programmeTitre" class="form-control" placeholder="Titre du programme">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+      <button class="btn btn-primary" id="saveProgramme">Enregistrer</button>
+    </div>
+  </div></div>
+</div>
+
+<odal Étudiant 
+<div class="modal fade" id="etudiantModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Étudiant</h5></div>
+    <div class="modal-body">
+      <input type="hidden" id="etudiantId">
+      <input type="text" id="etudiantNom" class="form-control mb-2" placeholder="Nom">
+      <select id="etudiantProgramme" class="form-control"></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+      <button class="btn btn-primary" id="saveEtudiant">Enregistrer</button>
+    </div>
+  </div></div>
+</div>
+
+<!-- Modal Professeur 
+<div class="modal fade" id="professeurModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Professeur</h5></div>
+    <div class="modal-body">
+      <input type="hidden" id="professeurId">
+      <input type="text" id="professeurNom" class="form-control mb-2" placeholder="Nom">
+      <select id="professeurProgrammes" class="form-control" multiple></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+      <button class="btn btn-primary" id="saveProfesseur">Enregistrer</button>
+    </div>
+  </div></div>
+</div>
+
+<script>
+$(function(){
+
+  // =============== PROGRAMMES ===============
+  function loadProgrammes(){
+    $.get("/api/programmes/", function(data){
+      $("#tableProgrammes").empty();
+      $("#etudiantProgramme").empty();
+      $("#professeurProgrammes").empty();
+      data.forEach(p=>{
+        $("#tableProgrammes").append(`
+          <tr>
+            <td>${p.id}</td><td>${p.titre}</td>
+            <td>
+              <button class="btn btn-warning btn-sm" onclick="editProgramme(${p.id}, '${p.titre}')">Modifier</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteProgramme(${p.id})">Supprimer</button>
+            </td>
+          </tr>`);
+        $("#etudiantProgramme").append(`<option value="${p.id}">${p.titre}</option>`);
+        $("#professeurProgrammes").append(`<option value="${p.id}">${p.titre}</option>`);
+      });
+    });
+  }
+
+  window.editProgramme = (id, titre)=>{
+    $("#programmeId").val(id);
+    $("#programmeTitre").val(titre);
+    $("#programmeModal").modal("show");
+  }
+
+  $("#saveProgramme").click(function(){
+    let id=$("#programmeId").val();
+    let titre=$("#programmeTitre").val();
+    if(id){
+      $.ajax({url:`/api/programmes/${id}/`, type:"PUT", data:{titre}, success:loadProgrammes});
+    }else{
+      $.post("/api/programmes/", {titre}, loadProgrammes);
+    }
+    $("#programmeModal").modal("hide");
+    $("#programmeId").val(""); $("#programmeTitre").val("");
+  });
+
+  window.deleteProgramme=id=>$.ajax({url:`/api/programmes/${id}/`,type:"DELETE",success:loadProgrammes});
+
+  // =============== ETUDIANTS ===============
+  function loadEtudiants(){
+    $.get("/api/etudiants/", function(data){
+      $("#tableEtudiants").empty();
+      data.forEach(e=>{
+        $("#tableEtudiants").append(`
+          <tr>
+            <td>${e.id}</td><td>${e.nom}</td><td>${e.programme_nom}</td>
+            <td>
+              <button class="btn btn-warning btn-sm" onclick="editEtudiant(${e.id}, '${e.nom}', ${e.programme})">Modifier</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteEtudiant(${e.id})">Supprimer</button>
+            </td>
+          </tr>`);
+      });
+    });
+  }
+
+  window.editEtudiant=(id, nom, programme)=>{
+    $("#etudiantId").val(id);
+    $("#etudiantNom").val(nom);
+    $("#etudiantProgramme").val(programme);
+    $("#etudiantModal").modal("show");
+  }
+
+  $("#saveEtudiant").click(function(){
+    let id=$("#etudiantId").val();
+    let nom=$("#etudiantNom").val();
+    let programme=$("#etudiantProgramme").val();
+    if(id){
+      $.ajax({url:`/api/etudiants/${id}/`, type:"PUT", data:{nom, programme}, success:loadEtudiants});
+    }else{
+      $.post("/api/etudiants/", {nom, programme}, loadEtudiants);
+    }
+    $("#etudiantModal").modal("hide");
+    $("#etudiantId").val(""); $("#etudiantNom").val("");
+  });
+
+  window.deleteEtudiant=id=>$.ajax({url:`/api/etudiants/${id}/`,type:"DELETE",success:loadEtudiants});
+
+  // =============== PROFESSEURS ===============
+  function loadProfesseurs(){
+    $.get("/api/professeurs/", function(data){
+      $("#tableProfesseurs").empty();
+      data.forEach(p=>{
+        let progs = p.programmes.map(pp=>pp.titre).join(", ");
+        $("#tableProfesseurs").append(`
+          <tr>
+            <td>${p.id}</td><td>${p.nom}</td><td>${progs}</td>
+            <td>
+              <button class="btn btn-warning btn-sm" onclick="editProfesseur(${p.id}, '${p.nom}', [${p.programmes.map(pp=>pp.id)}])">Modifier</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteProfesseur(${p.id})">Supprimer</button>
+            </td>
+          </tr>`);
+      });
+    });
+  }
+
+  window.editProfesseur=(id, nom, programmes)=>{
+    $("#professeurId").val(id);
+    $("#professeurNom").val(nom);
+    $("#professeurProgrammes").val(programmes);
+    $("#professeurModal").modal("show");
+  }
+
+  $("#saveProfesseur").click(function(){
+    let id=$("#professeurId").val();
+    let nom=$("#professeurNom").val();
+    let programme_ids=$("#professeurProgrammes").val();
+    if(id){
+      $.ajax({url:`/api/professeurs/${id}/`, type:"PUT", data:{nom, programme_ids}, success:loadProfesseurs});
+    }else{
+      $.post("/api/professeurs/", {nom, programme_ids}, loadProfesseurs);
+    }
+    $("#professeurModal").modal("hide");
+    $("#professeurId").val(""); $("#professeurNom").val("");
+  });
+
+  window.deleteProfesseur=id=>$.ajax({url:`/api/professeurs/${id}/`,type:"DELETE",success:loadProfesseurs});
+
+  // Charger tout au démarrage
+  loadProgrammes(); loadEtudiants(); loadProfesseurs();
+});
+</script>
+
+</body>
+</html>
+   -->

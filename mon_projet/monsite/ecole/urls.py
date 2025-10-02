@@ -13,4 +13,7 @@ urlpatterns = [
     # --- Professeurs ---
     path('professeurs/', views.professeur_list, name='professeur-list'),
     path('professeurs/<int:pk>/', views.professeur_detail, name='professeur-detail'),
+
+    # --- Page d'accueil ---
+    path('', views.index, name='index'),
 ]
